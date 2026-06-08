@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>留年回避ナビ - 大学生の卒業・進級サポート</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <!-- ヘッダー：アプリ名とナビゲーション -->
+    <header class="header">
+      <div class="header-brand">
+        <span class="logo">🎓</span>
+        <h1>留年回避ナビ</h1>
+      </div>
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="dashboard">ダッシュボード</button>
+        <button class="nav-btn" data-tab="courses">科目管理</button>
+        <button class="nav-btn" data-tab="settings">設定</button>
+      </nav>
+    </header>
+
+    <main class="main">
+      <!-- ===== ダッシュボード ===== -->
+      <section id="tab-dashboard" class="tab active">
+        <h2>進級・卒業状況</h2>
+
+        <!-- リスクレベル表示（安全 / 注意 / 危険） -->
+        <div id="risk-banner" class="risk-banner safe">
+          <div class="risk-icon">✅</div>
+          <div class="risk-text">
+            <strong id="risk-title">安全</strong>
+            <p id="risk-message">順調に進んでいます！</p>
+          </div>
+        </div>
+
+        <!-- 主要指標カード -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">累積GPA</span>
+            <span class="stat-value" id="stat-gpa">-</span>
+            <span class="stat-hint">留年ライン: <span id="stat-gpa-line">2.0</span></span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">取得単位</span>
+            <span class="stat-value" id="stat-credits">0</span>
+            <span class="stat-hint">/ <span id="stat-required">124</span> 単位</span>
+          </div>
+          <div class="stat-card stat-card-projected">
+            <span class="stat-label">修得単位予想</span>
+            <span class="stat-value stat-value-projected" id="stat-projected">0</span>
+            <span class="stat-hint">単位（見込み）</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">現在の学年</span>
+            <span class="stat-value" id="stat-year">1年</span>
+            <span class="stat-hint">卒業予定: <span id="stat-grad-year">-</span></span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">不合格科目</span>
+            <span class="stat-value danger" id="stat-failed">0</span>
+            <span class="stat-hint">再履修が必要</span>
+          </div>
+        </div>
+
+        <!-- 単位進捗バー -->
+        <div class="progress-section">
+          <div class="progress-header">
+            <span>卒業までの単位進捗</span>
+            <span id="progress-percent">0%</span>
+          </div>
+          <div class="progress-legend">
+            <span class="legend-item legend-earned">■ 取得単位（確定）</span>
+            <span class="legend-item legend-pending">▨ 履修中（見込み）</span>
+          </div>
+          <div class="progress-bar">
+            <!-- flexで横並びにし、%幅が親要素（卒業必要単位=100%）基準になる -->
+            <div class="progress-track">
+              <div class="progress-fill" id="progress-fill"></div>
+              <div class="progress-fill-pending" id="progress-fill-pending"></div>
+              <div class="progress-spacer" id="progress-spacer" aria-hidden="true"></div>
+            </div>
+            <div class="progress-marker" id="progress-marker" title="進級に必要な目安"></div>
+          </div>
+          <p class="progress-note" id="progress-note"></p>
+        </div>
+
+        <!-- アラート一覧 -->
+        <div class="alerts-section">
+          <h3>⚠️ アラート・おすすめアクション</h3>
+          <ul id="alerts-list" class="alerts-list">
+            <li class="alert-item info">科目を登録すると、ここにアドバイスが表示されます。</li>
+          </ul>
+        </div>
+
+        <!-- 学期別サマリー -->
+        <div class="semester-summary">
+          <h3>学期別の成績</h3>
+          <div id="semester-chart" class="semester-chart"></div>
+        </div>
+      </section>
+
+      <!-- ===== 科目管理 ===== -->
+      <section id="tab-courses" class="tab">
+        <div class="section-header">
+          <h2>科目管理</h2>
+          <button class="btn btn-primary" id="btn-add-course">＋ 科目を追加</button>
+        </div>
+
+        <!-- 科目追加フォーム -->
+        <form id="course-form" class="course-form hidden">
+          <h3 id="form-title">科目を追加</h3>
+          <input type="hidden" id="course-id">
+
+          <div class="form-row">
+            <label for="course-name">科目名</label>
+            <input type="text" id="course-name" placeholder="例: 線形代数" required>
+          </div>
+
+          <div class="form-row-group">
+            <div class="form-row">
+              <label for="course-credits">単位数</label>
+              <input type="number" id="course-credits" min="1" max="10" value="2" required>
+            </div>
+            <div class="form-row">
+              <label for="course-semester">学期</label>
+              <select id="course-semester" required></select>
+            </div>
+          </div>
+
+          <div class="form-row-group">
+            <div class="form-row">
+              <label for="course-grade">成績</label>
+              <select id="course-grade" required>
+                <option value="S">S（秀）= 4.0</option>
+                <option value="A">A（優）= 3.0</option>
+                <option value="B">B（良）= 2.0</option>
+                <option value="C">C（可）= 1.0</option>
+                <option value="F">F（不可）= 0.0</option>
+                <option value="pending" selected>履修中（未確定）</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="course-type">区分</label>
+              <select id="course-type">
+                <option value="required">必修</option>
+                <option value="elective">選択</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存</button>
+            <button type="button" class="btn btn-secondary" id="btn-cancel-course">キャンセル</button>
+          </div>
+        </form>
+
+        <!-- 科目一覧テーブル -->
+        <div class="table-wrapper">
+          <table class="course-table">
+            <thead>
+              <tr>
+                <th>科目名</th>
+                <th>学期</th>
+                <th>単位</th>
+                <th>成績</th>
+                <th>区分</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="course-list">
+              <tr class="empty-row">
+                <td colspan="6">まだ科目が登録されていません。「＋ 科目を追加」から登録してください。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===== 設定 ===== -->
+      <section id="tab-settings" class="tab">
+        <h2>プロフィール・卒業要件の設定</h2>
+        <p class="settings-intro">
+          あなたの大学の卒業要件に合わせて設定してください。設定はブラウザに自動保存されます。
+        </p>
+
+        <form id="settings-form" class="settings-form">
+          <div class="form-row">
+            <label for="setting-name">お名前（任意）</label>
+            <input type="text" id="setting-name" placeholder="山田 太郎">
+          </div>
+
+          <div class="form-row-group">
+            <div class="form-row">
+              <label for="setting-enrollment">入学年度</label>
+              <input type="number" id="setting-enrollment" min="2000" max="2030" value="2024">
+            </div>
+            <div class="form-row">
+              <label for="setting-current-year">現在の学年</label>
+              <select id="setting-current-year">
+                <option value="1">1年</option>
+                <option value="2">2年</option>
+                <option value="3">3年</option>
+                <option value="4">4年</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-group">
+            <div class="form-row">
+              <label for="setting-total-credits">卒業必要単位数</label>
+              <input type="number" id="setting-total-credits" min="100" max="200" value="124">
+            </div>
+            <div class="form-row">
+              <label for="setting-credits-per-year">1年あたりの標準単位数</label>
+              <input type="number" id="setting-credits-per-year" min="20" max="50" value="31">
+            </div>
+          </div>
+
+          <div class="form-row-group">
+            <div class="form-row">
+              <label for="setting-min-gpa">留年・進級ラインGPA</label>
+              <input type="number" id="setting-min-gpa" min="0" max="4" step="0.1" value="2.0">
+            </div>
+            <div class="form-row">
+              <label for="setting-study-years">標準修業年数</label>
+              <select id="setting-study-years">
+                <option value="4" selected>4年</option>
+                <option value="6">6年（夜間など）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">設定を保存</button>
+            <button type="button" class="btn btn-danger" id="btn-reset-data">全データをリセット</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>留年回避ナビ v1.0 — データはお使いのブラウザにのみ保存されます</p>
+    </footer>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
